@@ -41,7 +41,12 @@ async function loadGames() {
                     file.name.toLowerCase() === "index.html"
                 );
 
-                return hasIndex ? folder : null;
+                const thumb = contents.find(file =>
+                    file.type === "file" &&
+                    /^thumbnail\.(png|jpe?g|webp|gif)$/i.test(file.name)
+                );
+
+                return hasIndex ? { name: folder.name, thumb: thumb?.name } : null;
             })
         );
 
@@ -74,6 +79,18 @@ async function loadGames() {
             category.textContent = "HTML GAME";
 
             art.append(emoji, category);
+
+            // Use the game's own thumbnail image when it has one
+            if (game.thumb) {
+                const img = document.createElement("img");
+                img.src = `${GAME_FOLDER}/${encodeURIComponent(game.name)}/${encodeURIComponent(game.thumb)}`;
+                img.alt = `${name} thumbnail`;
+                img.style.cssText =
+                    "position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
+                art.style.position = "relative";
+                art.style.overflow = "hidden";
+                art.replaceChildren(img);
+            }
 
             const body = document.createElement("div");
             body.className = "card-body";
