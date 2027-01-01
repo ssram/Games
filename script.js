@@ -1,6 +1,6 @@
 
 const GITHUB_USERNAME = "ssram";
-const REPOSITORY = "ssram.github.io";
+const REPOSITORY = "Games";
 const GAME_FOLDER = "games";
 
 async function loadGames() {
