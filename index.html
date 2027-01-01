@@ -1,19 +1,74 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>My Website</title>
-    <style>
-        body {
-            font-family: Arial;
-            text-align: center;
-            margin-top: 100px;
-            background: #f2f2f2;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090912">
+  <meta name="description" content="SSRAM — games, projects and experiments.">
+  <title>SSRAM.DEV | Play. Create. Explore.</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Welcome to My Website!</h1>
-    <p>My website is hosted on GitHub Pages.</p>
+  <nav class="navbar">
+    <a class="logo" href="#home">SSRAM<span>.DEV</span></a>
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <div class="nav-links">
+      <a href="#home">Home</a><a href="#games">Games</a><a href="#projects">Projects</a><a href="#about">About</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero" id="home">
+      <div class="hero-glow"></div>
+      <div class="hero-content">
+        <p class="eyebrow">✦ MY DIGITAL PLAYGROUND</p>
+        <h1>PLAY.<br>CREATE.<br><span>EXPLORE.</span></h1>
+        <p class="hero-copy">A little corner of the internet for games, experiments, creative projects and cool stuff.</p>
+        <a class="button primary" href="#games">Explore games <span>↗</span></a>
+      </div>
+      <div class="hero-note"><span class="pulse"></span> ALWAYS BUILDING SOMETHING</div>
+    </header>
+
+    <section id="games" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / PLAY ZONE</p><h2>HTML Games <span>🎮</span></h2><p class="muted">Small games. Big fun.</p></div>
+        <span class="count">03 SPOTS TO PLAY</span>
+      </div>
+      <div class="cards">
+        <article class="card game-card">
+          <div class="card-art art-puzzle"><span>🧩</span><small>PUZZLE</small></div>
+          <div class="card-body"><p class="card-kicker">THINK · PLAN · SOLVE</p><h3>Arrow Puzzle</h3><p class="muted">Can you solve the puzzle?</p><a class="card-link" href="games/arrow-puzzle/">PLAY NOW <span>↗</span></a></div>
+        </article>
+        <article class="card game-card">
+          <div class="card-art art-space"><span>🚀</span><small>ARCADE</small></div>
+          <div class="card-body"><p class="card-kicker">READY FOR TAKEOFF</p><h3>Game 02</h3><p class="muted">Another adventure awaits.</p><a class="card-link" href="games/game-2/">PLAY NOW <span>↗</span></a></div>
+        </article>
+        <article class="card game-card">
+          <div class="card-art art-target"><span>🎯</span><small>CHALLENGE</small></div>
+          <div class="card-body"><p class="card-kicker">TEST YOUR SKILLS</p><h3>Game 03</h3><p class="muted">More challenges coming.</p><a class="card-link" href="games/game-3/">PLAY NOW <span>↗</span></a></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="projects" class="section section-alt">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / CREATIVE ZONE</p><h2>My Projects <span>💻</span></h2><p class="muted">Things I build and experiment with.</p></div>
+      </div>
+      <div class="cards project-cards">
+        <article class="card project-card"><div class="project-icon">🤖</div><div><p class="card-kicker">LEARN · BUILD · REPEAT</p><h3>AI Projects</h3><p class="muted">Experiments with artificial intelligence.</p><a class="card-link" href="projects/">EXPLORE <span>↗</span></a></div></article>
+        <article class="card project-card"><div class="project-icon">⚡</div><div><p class="card-kicker">IDEAS IN MOTION</p><h3>Experiments</h3><p class="muted">Interesting ideas and creations.</p><a class="card-link" href="projects/">EXPLORE <span>↗</span></a></div></article>
+      </div>
+    </section>
+
+    <section id="about" class="about section">
+      <p class="eyebrow">03 / THE CREATOR</p>
+      <h2>Just getting started<span class="gradient-text">.</span></h2>
+      <p class="muted">New games, projects and experiments will keep landing here. Stay curious.</p>
+      <span class="coming-soon">✦ MORE COMING SOON</span>
+    </section>
+  </main>
+
+  <footer><a class="logo" href="#home">SSRAM<span>.DEV</span></a><p>Made with curiosity and creativity.</p><small>© <span id="year"></span> SSRAM</small></footer>
+  <script src="script.js"></script>
 </body>
 </html>
