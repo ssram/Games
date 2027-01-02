@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gilli Danda</title>
+<meta name="claude:search" content="A one-button Gilli Danda game, the Indian street game also called tip-cat. Flick the gilli up, strike it with the danda, and score the distance while avoiding the fielder.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3e3c3;--ink:#3b2314;--accent:#a8321f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#24180f;--ink:#f3e3c3;--accent:#ff8a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#24180f;--ink:#f3e3c3;--accent:#ff8a6b;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Baloo 2',sans-serif}
+main{max-width:480px;margin:auto;padding:12px}
+h1{margin:0;font-size:2.2rem;font-weight:800;color:var(--accent)}
+#hud{display:flex;justify-content:space-between;margin-bottom:6px}
+canvas{display:block;width:100%;border-radius:6px;touch-action:none}
+button{width:100%;margin-top:10px;padding:14px;font:800 1.2rem 'Baloo 2',sans-serif;background:var(--accent);color:var(--bg);border:0;border-radius:6px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#levels button{margin:0;padding:12px 0}
+#levels button:disabled{opacity:.35}
+[hidden]{display:none!important}
+li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Gilli Danda</h1>
+<section id="home">
+<h2>How to play</h2>
+<ul>
+<li>Tap <b>Flick</b> to pop the gilli into the air. A fuller power bar hits farther but falls faster.</li>
+<li>Tap <b>Strike</b> while the gilli is falling through the ring. The ring turns white when it’s time. The closer to its centre, the longer the hit.</li>
+<li>Distance is counted in dandas. Reach the level’s target in three turns.</li>
+<li>Striking too early, missing, dropping the gilli or being caught costs a turn and scores nothing.</li>
+<li>Higher levels have a bigger target, a smaller ring, a faster power bar and more fielders.</li>
+</ul>
+<h2>Choose a level</h2>
+<div id="levels"></div>
+</section>
+<section id="game" hidden>
+<div id="hud"><span id="score"></span><span id="lives"></span></div>
+<canvas id="c" width="420" height="440" aria-label="Playing field"></canvas>
+<button id="b">Flick</button>
+<button id="h">Home and rules</button>
+</section>
+</main>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),b=document.getElementById('b');
+const G=600,U=40,GY=370,SX=90;
+const TARGETS=[10,14,18,22,26,30,35,40,45,50];
+let phase,score=0,lives=3,level=0,open=0,x,y,vx,vy,p=0,t=0,spin=0,swing=0,fields,msg,power,ring;
+try{open=Math.min(9,+localStorage.getItem('gd-open')||0)}catch(e){}
+const el=id=>document.getElementById(id);
+function home(){
+  el('home').hidden=false;el('game').hidden=true;el('levels').textContent='';
+  TARGETS.forEach((_,i)=>{const n=document.createElement('button');n.textContent=i+1;n.disabled=i>open;n.onclick=()=>start(i);el('levels').append(n)});
+}
+function start(i){level=i;score=0;lives=3;ring=46-2*i;el('home').hidden=true;el('game').hidden=false;reset()}
+function reset(){phase='ready';x=SX;y=8;vx=vy=spin=swing=0;const n=1+Math.floor(level/4);fields=Array.from({length:n},(_,i)=>SX+U*(8+(i+Math.random())*22/n));msg='Flick the gilli';b.textContent='Flick';hud()}
+function hud(){el('score').textContent=`Level ${level+1}: ${score} of ${TARGETS[level]} dandas`;el('lives').textContent=`Turns left: ${lives}`}
+function end(text,pts){
+  score+=pts;lives--;msg=text;
+  if(score>=TARGETS[level]){
+    phase='won';open=Math.max(open,Math.min(9,level+1));try{localStorage.setItem('gd-open',open)}catch(e){}
+    b.textContent=level<9?'Next level':'Back to home';
+  }else{phase=lives?'done':'lost';b.textContent=lives?'Next turn':'Retry level'}
+  hud();
+}
+function act(){
+  if(phase==='ready'){power=p;vy=280+260*p;phase='air';msg='Wait for the ring…';b.textContent='Strike'}
+  else if(phase==='air'){
+    swing=1;const off=Math.abs(y-70);
+    if(vy<0&&off<ring){const q=(1-off/ring)*(.7+.3*power);vx=250+550*q;vy=250+250*q;phase='fly';msg=q>.75?'Clean hit!':'Hit!'}
+    else end(vy>=0?'Too early! It was still rising.':'Missed!',0);
+  }else if(phase==='done')reset();
+  else if(phase==='lost')start(level);
+  else if(phase==='won'){if(level<9)start(level+1);else home()}
+}
+b.onclick=act;c.onpointerdown=act;el('h').onclick=home;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!el('game').hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)act()}});
+function box(col,a,b2,w,h){g.fillStyle=col;g.fillRect(a,b2,w,h)}
+function line(col,w,a,b2,d,e){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(a,b2);g.lineTo(d,e);g.stroke()}
+function circle(col,a,b2,r){g.fillStyle=col;g.beginPath();g.arc(a,b2,r,0,7);g.fill()}
+function person(px,shirt){line('#3b2314',6,px-8,GY,px,GY-30);line('#3b2314',6,px+8,GY,px,GY-30);line(shirt,14,px,GY-32,px,GY-62);circle('#8a5a3b',px,GY-80,11)}
+let last=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,.03);last=now;t+=dt;
+  if(phase==='ready')p=(Math.sin(t*(3+level*.25))+1)/2;
+  if(phase==='air'||phase==='fly'){
+    vy-=G*dt;y+=vy*dt;x+=vx*dt;spin+=dt*(phase==='fly'?18:8);
+    if(y<=4){y=4;
+      if(phase==='air')end('It dropped. Strike sooner.',0);
+      else if(fields.some(f=>Math.abs(x-f)<U*1.5))end('Caught! You’re out.',0);
+      else{const d=Math.round((x-SX)/U);end(`${d} dandas!`,d)}
+    }
+  }
+  swing=Math.max(0,swing-dt*4);
+  const cam=Math.max(0,x-210);
+  box('#8fc6d8',0,0,420,440);circle('#ffd36b',340,120,28);
+  for(let i=0;i<12;i++){const tx=i*190-cam*.5;box('#5a3d28',tx+30,300,12,70);circle('#4f7a3a',tx+36,285,38)}
+  box('#c98a4b',0,GY,420,70);
+  for(let d=5;d<=60;d+=5){const m=SX+d*U-cam;box('#f3e3c3',m,GY,3,14);g.fillStyle='#3b2314';g.font="16px 'Baloo 2',sans-serif";g.textAlign='center';g.fillText(d,m,GY+34)}
+  fields.forEach(f=>person(f-cam,'#2f5f8a'));person(SX-45-cam,'#a8321f');
+  const hx=SX-45-cam,a=phase==='fly'||swing?-.3-swing:.7;
+  line('#6b3f1d',7,hx+6,GY-52,hx+6+Math.cos(a)*50,GY-52+Math.sin(a)*50);
+  if(phase==='air'){g.strokeStyle=Math.abs(y-70)<ring&&vy<0?'#fff':'#3b2314';g.lineWidth=3;g.beginPath();g.arc(SX-cam,GY-70,ring*.65,0,7);g.stroke()}
+  const gx=x-cam,gy=GY-y,cs=Math.cos(spin)*15,sn=Math.sin(spin)*15;
+  line('#f7d9a0',9,gx-cs,gy-sn,gx+cs,gy+sn);line('#6b3f1d',3,gx-cs/4,gy-sn/4,gx+cs/4,gy+sn/4);
+  if(phase==='ready'){box('#3b2314',110,60,200,18);box('#ffd36b',113,63,194*p,12)}
+  g.fillStyle='#3b2314';g.textAlign='center';g.font="800 22px 'Baloo 2',sans-serif";g.fillText(msg,210,40);
+  if(phase==='won')g.fillText(level<9?`Level ${level+1} cleared!`:'All 10 levels cleared!',210,70);
+  if(phase==='lost')g.fillText(`${TARGETS[level]-score} dandas short`,210,70);
+  requestAnimationFrame(frame);
+}
+start(0);home();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

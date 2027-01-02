@@ -20,20 +20,23 @@ SSRAM.DEV is a static HTML/CSS/JavaScript site hosting small browser games. No b
 | `Dynamic_Game_Library_Guide.docx` | How the dynamic game list works |
 
 ## Games
-| Folder | Title | Link back to site |
-| --- | --- | --- |
-| `Goti` | Goti (striker game, 2–4 players) | Yes |
-| `HighwayDash` | Highway Dash (1 or 2 players) | Yes |
-| `KiteDuel` | Pech: Kite Duel | Yes, on its menu screen |
-| `WildTruf` | Wild Turf (board game) | Yes |
+| Folder | Title |
+| --- | --- |
+| `GilliDanda` | Gilli Danda |
+| `Goti` | Goti |
+| `HighwayDash` | Highway Dash |
+| `KiteDuel` | Pech: Kite Duel |
+| `Lattu` | Lattu |
+| `Pallanguzhi` | Pallanguzhi |
+| `SevenStones` | Seven Stones |
+| `WildTruf` | Wild Turf |
 
 ## How the game list works
-`script.js` asks the GitHub Contents API for `games/`, keeps each folder that has an `index.html`, and creates a card for it. The card title is the folder name with `-` and `_` replaced by spaces. The whole card opens the game.
+`script.js` asks the GitHub Contents API for `games/`, keeps each folder that has an `index.html`, and creates a card for it. The card title is the folder name with `-` and `_` replaced by spaces. The whole card opens the game inside `play.html?game=<Name>`, which shows the shared Home label. Do not add a Home link to individual games.
 
 ## Adding a game
 1. Create `games/<Name>/index.html`, plus an optional `thumbnail.png`.
-2. Add `<a href="../../#games">← Home</a>` to the game page.
-3. Commit and push. No change to `index.html` or `script.js` is needed.
+2. Commit and push. No change to `index.html` or `script.js` is needed.
 
 ## Things to know
 - The list comes from GitHub, so a new local folder appears only after it is pushed.

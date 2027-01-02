@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lattu</title>
+<meta name="claude:search" content="Lattu is a one-button spinning top game with rules and 10 levels. Aim into a chalk circle, set the throw strength, then whip the top at the right moment to keep it spinning as long as you can.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap');
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#d9a86c;--ink:#3a1f14}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#3b2619;--ink:#f7e3c4}}
+:root[data-theme="dark"]{--bg:#3b2619;--ink:#f7e3c4}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;touch-action:manipulation;user-select:none}
+header{width:min(420px,100% - 24px);display:flex;justify-content:space-between;align-items:baseline}
+h1{margin:4px 0;font-size:2rem}
+canvas{width:min(420px,100%);flex:1;min-height:0;touch-action:none;cursor:pointer}
+p{margin:4px 12px;text-align:center;min-height:2.8em}
+button{font:800 1.1rem 'Baloo 2',system-ui,sans-serif;background:#b3261e;color:#fff;border:0;border-radius:99px;padding:10px 48px;margin-bottom:12px;cursor:pointer}
+[hidden]{display:none!important}
+#home{width:min(420px,100% - 24px);overflow-y:auto;text-align:center}
+#home ol{text-align:left;line-height:1.45;padding-left:22px}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-bottom:16px}
+#levels button{padding:10px 0;margin:0}
+button:disabled{opacity:.35;cursor:default}
+#back{background:none;color:var(--ink);text-decoration:underline;padding:0 0 10px}
+</style>
+</head>
+<body>
+<header><h1>Lattu</h1><span id="score"></span></header>
+<main id="home"><h2>How to play</h2><ol><li>Aim: stop the moving mark inside the chalk circle. Nearer the centre gives more starting spin.</li><li>Throw: tap when the power bar is near the white line. Below a third, the lattu only rolls.</li><li>Whip: tap when the white dot is on the yellow arc. A miss costs spin.</li><li>Keep it spinning for the level’s target time to unlock the next level.</li></ol><p>Tap, click or press space.</p><div id="levels"></div></main>
+<canvas hidden id="c" width="420" height="520" aria-label="Spinning top game"></canvas>
+<p hidden id="msg" aria-live="polite"></p>
+<button hidden id="btn">Aim</button>
+<button hidden id="back">Home and rules</button>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),$=id=>document.getElementById(id);
+const CX=210,CY=270;
+let open=1;try{open=Math.min(10,Math.max(1,+localStorage.getItem('lattuLevel')||1))}catch(e){}
+let state='home',L=1,f=0,goal=12,R=140,t=0,aim,pow,spin,time,needle,zone,rot=0,overAt=0,won=false;
+function say(m,b){$('msg').textContent=m;$('btn').textContent=b}
+function show(home){$('home').hidden=!home;['c','msg','btn','back'].forEach(i=>$(i).hidden=home)}
+function home(){
+  state='home';show(true);$('levels').innerHTML='';
+  for(let i=1;i<=10;i++){const b=document.createElement('button');b.textContent=i;b.disabled=i>open;b.setAttribute('aria-label','Level '+i);b.onclick=()=>start(i);$('levels').append(b)}
+}
+function start(n){L=n;f=n-1;goal=8+4*n;R=140-8*f;show(false);reset()}
+function reset(){state='aim';t=0;time=0;say(`Level ${L}: spin for ${goal} seconds. Stop the mark inside the circle.`,'Aim')}
+function newZone(){zone={a:needle+2+Math.random()*2.5,w:Math.max(.55,1.3-.06*f-time*.008)}}
+function finish(m,b){state='over';overAt=performance.now();say(m,b)}
+function act(){
+  if(state==='home')return;
+  if(state==='aim'){state='power';t=0;say('Throw when the bar is near the white line.','Throw')}
+  else if(state==='power'){
+    const d=Math.abs(aim-CX);won=false;
+    if(d>R-10||pow<.35){finish(d>R-10?'Outside the circle. No spin!':'Too weak. The lattu just rolled.','Try again');return}
+    spin=40+40*Math.max(0,1-Math.abs(pow-.8)*2)+20*(1-d/R);state='spin';needle=0;newZone();
+    say('Whip when the dot is on the yellow arc.','Whip!')
+  }else if(state==='spin'){
+    const d=Math.abs(((needle-zone.a)%6.283+9.425)%6.283-3.1416);
+    if(d<zone.w/2){spin=Math.min(100,spin+18);newZone()}else spin-=10;
+  }else if(performance.now()-overAt>600){
+    if(won&&L<10)start(L+1);else if(won)home();else reset();
+  }
+}
+function win(){
+  won=true;if(L<10&&L+1>open){open=L+1;try{localStorage.setItem('lattuLevel',open)}catch(e){}}
+  finish(L<10?`Level ${L} cleared!`:'All 10 levels cleared. You are the lattu champion!',L<10?'Next level':'Home');
+}
+function top_(x,y,tilt){
+  g.fillStyle='#0003';g.beginPath();g.ellipse(x,y+2,36,10,0,0,7);g.fill();
+  g.save();g.translate(x,y);g.rotate(tilt);
+  g.strokeStyle='#888';g.lineWidth=4;g.beginPath();g.moveTo(0,0);g.lineTo(0,-14);g.stroke();
+  g.beginPath();g.moveTo(0,-10);g.bezierCurveTo(-60,-45,-52,-92,0,-92);g.bezierCurveTo(52,-92,60,-45,0,-10);g.save();g.clip();
+  ['#b3261e','#f2b705','#1f7a4d','#b3261e'].forEach((col,i)=>{g.fillStyle=col;g.fillRect(-60,-95+i*22,120,23)});
+  g.fillStyle='#fff8';for(let i=0;i<6;i++){const a=rot+i*1.047;if(Math.cos(a)>0)g.fillRect(Math.sin(a)*45-3,-95,6*Math.cos(a),90)}
+  g.restore();g.fillStyle='#7a4a24';g.fillRect(-7,-104,14,13);g.restore();
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  g.clearRect(0,0,420,520);
+  g.strokeStyle='#fffc';g.lineWidth=5;g.setLineDash([14,6]);g.beginPath();g.ellipse(CX,CY+40,R,R*.54,0,0,7);g.stroke();g.setLineDash([]);
+  if(state==='aim'){aim=CX+Math.sin(t*(2+.2*f))*180;g.fillStyle='#b3261e';g.beginPath();g.ellipse(aim,CY+40,14,8,0,0,7);g.fill()}
+  if(state==='power'){
+    pow=(1-Math.cos(t*(2.8+.2*f)))/2;top_(aim,CY-40,.3);
+    g.fillStyle='#0003';g.fillRect(60,460,300,26);g.fillStyle='#b3261e';g.fillRect(60,460,300*pow,26);
+    g.fillStyle='#fff';g.fillRect(298,452,5,42);
+  }
+  if(state==='spin'){
+    time+=dt;spin-=dt*(6+.5*f+time*.1);rot+=dt*spin*.4;needle+=dt*(2.4+.18*f+time*.02);
+    const wob=Math.max(0,50-spin)/50;
+    top_(aim+Math.sin(t*5)*wob*18,CY+40,Math.sin(t*9)*wob*.45);
+    g.lineWidth=12;g.strokeStyle='#0003';g.beginPath();g.arc(aim,CY-15,100,0,7);g.stroke();
+    g.strokeStyle='#f2b705';g.beginPath();g.arc(aim,CY-15,100,zone.a-zone.w/2,zone.a+zone.w/2);g.stroke();
+    g.fillStyle='#fff';g.beginPath();g.arc(aim+Math.cos(needle)*100,CY-15+Math.sin(needle)*100,10,0,7);g.fill();
+    g.fillStyle='#0003';g.fillRect(60,460,300,14);g.fillStyle=spin<30?'#b3261e':'#1f7a4d';g.fillRect(60,460,3*Math.max(0,spin),14);
+    if(time>=goal)win();else if(spin<=0){won=false;finish(`Fell at ${Math.floor(time)} of ${goal} seconds.`,'Try again')}
+  }
+  if(state==='over')top_(aim,CY+40,won?0:1.35);
+  $('score').textContent=state==='home'?'':'Level '+L+(state==='spin'?`, ${Math.floor(time)}/${goal}s`:'');
+  requestAnimationFrame(loop);
+}
+c.addEventListener('pointerdown',act);
+$('btn').addEventListener('pointerdown',act);
+$('btn').addEventListener('click',e=>{if(e.detail===0)act()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&state!=='home'){e.preventDefault();if(!e.repeat)act()}});
+$('back').onclick=home;home();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Play | SSRAM.DEV</title>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; flex-direction: column; box-sizing: border-box; background: #090912;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    a { align-self: flex-start; margin: 6px; padding: 6px 14px; border: 2px solid #fff; border-radius: 999px;
+        color: #fff; font: 600 14px/1.2 system-ui, sans-serif; text-decoration: none; }
+    iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+  </style>
+</head>
+<body>
+  <a href="./#games">← Home</a>
+  <iframe id="game" title="Game" allow="fullscreen"></iframe>
+  <script>
+    const name = new URLSearchParams(location.search).get("game") || "";
+    // Only a plain folder name is allowed, so the link cannot load anything else
+    if (/^[\w -]+$/.test(name)) {
+      const frame = document.getElementById("game");
+      frame.onload = () => frame.contentWindow.focus(); // keyboard games work at once
+      frame.src = `games/${encodeURIComponent(name)}/index.html`;
+      document.title = `${name.replace(/[-_]/g, " ")} | SSRAM.DEV`;
+    } else {
+      location.replace("./#games");
+    }
+  </script>
+</body>
+</html>

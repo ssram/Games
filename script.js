@@ -108,7 +108,7 @@ async function loadGames() {
 
             const link = document.createElement("a");
             link.className = "card-link";
-            link.href = `${GAME_FOLDER}/${encodeURIComponent(game.name)}/`;
+            link.href = `play.html?game=${encodeURIComponent(game.name)}`;
             link.textContent = "PLAY NOW ↗";
 
             body.append(kicker, title, description, link);

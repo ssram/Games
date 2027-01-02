@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pallanguzhi</title>
+<meta name="claude:search" content="Pallanguzhi, a South Indian mancala board game. Sow shells around fourteen pits on a wooden board and capture the most. Play against the computer or a friend on one screen.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#e6efe9;--ink:#123c36;--wood:#6b3220;--pit:#3d190f;--shell:#f7ecd2;--hot:#f2b632;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e2925;--ink:#e3f1ea;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e2925;--ink:#e3f1ea;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Baloo Thambi 2',system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px 10px;text-align:center}
+h1{margin:0;font-size:2.4rem;line-height:1.2}
+button,select{font:inherit;cursor:pointer}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px}
+.bar>*{padding:4px 14px;border:2px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink)}
+option{color:#000}
+.board{background:var(--wood);border-radius:48px;padding:14px 10px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px 4px}
+.pit{aspect-ratio:1;border-radius:50%;border:3px solid transparent;background:var(--pit);box-shadow:inset 0 5px 8px #0009;position:relative;padding:12%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1px;color:var(--shell);min-width:0}
+.pit:disabled{cursor:default}
+.pit.can{border-color:var(--shell)}
+.pit.on{border-color:var(--hot);background:#6e3a12}
+.pit:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.pit i{width:18%;height:24%;border-radius:50%;background:var(--shell);box-shadow:inset 0 0 0 1px #a8895a}
+.pit b{position:absolute;bottom:-2px;right:-2px;background:var(--shell);color:var(--pit);border-radius:9px;font-size:.75rem;line-height:1.3;padding:0 5px}
+.score{font-size:1.2rem;font-weight:700;margin:8px}
+#msg{min-height:3em;font-size:1.1rem}
+.rules{text-align:left;max-width:520px;margin:auto}
+.rules li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Pallanguzhi</h1>
+<section id="home">
+<p>A South Indian game of sowing and capturing shells.</p>
+<div class="rules">
+<h2>Rules</h2>
+<ol>
+<li>Each side has 7 pits, with 5 shells in every pit. The bottom row moves first.</li>
+<li>On your turn, pick a pit on your side. Its shells are sown one per pit, anticlockwise.</li>
+<li>After the last shell, pick up the next pit and keep sowing.</li>
+<li>If that next pit is empty, you capture the shells in the pit after it, and your turn ends.</li>
+<li>When sowing brings a pit to exactly 4 shells, the owner of that side captures them. If it was your last shell in hand, you capture them and your turn ends.</li>
+<li>The game ends when the player to move has no shells. Shells left on the board go to the side they are on. Most shells wins.</li>
+</ol>
+</div>
+<div class="bar"><button data-mode="cpu">Play the computer</button><button data-mode="two">Two players</button></div>
+</section>
+<div id="game" hidden>
+<div class="bar">
+<button id="back">Home</button>
+<select id="mode" aria-label="Opponent"><option value="cpu">Play the computer</option><option value="two">Two players</option></select>
+<button id="new">New game</button>
+</div>
+<div class="score" id="s1"></div>
+<div class="board" id="board"></div>
+<div class="score" id="s0"></div>
+<p id="msg" role="status"></p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let pits,score,turn,busy,over,game=0,last=-1;
+const side=i=>i<7?0:1;
+const moves=(p,t)=>p.map((n,i)=>i).filter(i=>side(i)===t&&p[i]>0);
+const name=t=>$('mode').value==='cpu'?(t?'Computer':'You'):'Player '+(t+1);
+
+function play(p,s,t,i){
+  p=[...p];s=[...s];const steps=[];
+  const snap=at=>steps.push({p:[...p],s:[...s],at});
+  let hand=p[i];p[i]=0;snap(i);
+  for(let guard=0;hand&&guard<600;guard++){
+    i=(i+1)%14;p[i]++;hand--;snap(i);
+    if(p[i]===4){s[hand?side(i):t]+=4;p[i]=0;snap(i);if(!hand)break;}
+    if(!hand){
+      const n=(i+1)%14;
+      if(p[n]){hand=p[n];p[n]=0;i=n;snap(n);}
+      else{const c=(n+1)%14;s[t]+=p[c];p[c]=0;snap(c);}
+    }
+  }
+  p[i]+=hand;
+  return{p,s,steps};
+}
+
+function draw(){
+  const order=[13,12,11,10,9,8,7,0,1,2,3,4,5,6];
+  $('board').innerHTML='';
+  for(const i of order){
+    const b=document.createElement('button'),n=pits[i];
+    const human=$('mode').value==='two'||turn===0;
+    const can=!busy&&!over&&human&&side(i)===turn&&n>0;
+    b.className='pit'+(can?' can':'')+(i===last?' on':'');
+    b.disabled=!can;
+    b.setAttribute('aria-label',`${name(side(i))} pit, ${n} shells`);
+    b.innerHTML='<i></i>'.repeat(Math.min(n,12))+`<b>${n}</b>`;
+    b.onclick=()=>move(i);
+    $('board').append(b);
+  }
+  for(const t of[0,1])$('s'+t).textContent=`${name(t)}: ${score[t]} captured`;
+}
+
+async function move(i){
+  const id=game,r=play(pits,score,turn,i);
+  busy=true;
+  $('msg').textContent=`${name(turn)} ${name(turn)==='You'?'are':'is'} sowing…`;
+  const delay=Math.max(50,Math.min(220,7000/r.steps.length));
+  for(const f of r.steps){
+    pits=f.p;score=f.s;last=f.at;draw();
+    await new Promise(ok=>setTimeout(ok,delay));
+    if(id!==game)return;
+  }
+  turn=1-turn;busy=false;last=-1;next();
+}
+
+function next(){
+  if(!moves(pits,turn).length){
+    over=true;
+    pits.forEach((n,i)=>score[side(i)]+=n);pits.fill(0);
+    draw();
+    const[a,b]=score;
+    $('msg').textContent=a===b?'A draw. Start a new game to settle it.':`${name(a>b?0:1)} ${a>b&&name(0)==='You'?'win':'wins'} ${Math.max(a,b)} to ${Math.min(a,b)}.`;
+    return;
+  }
+  draw();
+  $('msg').textContent=name(turn)==='You'?'Your turn. Pick a pit in the bottom row.':`${name(turn)}'s turn (${turn?'top':'bottom'} row).`;
+  if(turn===1&&$('mode').value==='cpu'){
+    busy=true;draw();const id=game;
+    setTimeout(()=>{
+      if(id!==game)return;
+      // greedy: best gain now, minus the best reply
+      const value=m=>{
+        const r=play(pits,score,1,m);
+        const reply=Math.max(0,...moves(r.p,0).map(x=>play(r.p,r.s,0,x).s[0]-r.s[0]));
+        return r.s[1]-score[1]-(r.s[0]-score[0])-reply+Math.random()*.5;
+      };
+      const ranked=moves(pits,1).map(m=>[value(m),m]).sort((x,y)=>y[0]-x[0]);
+      move(ranked[0][1]);
+    },700);
+  }
+}
+
+function reset(){
+  game++;pits=Array(14).fill(5);score=[0,0];turn=0;busy=over=false;last=-1;next();
+}
+$('new').onclick=$('mode').onchange=reset;
+function show(playing){$('home').hidden=playing;$('game').hidden=!playing;scrollTo(0,0);}
+$('back').onclick=()=>{game++;show(false);};
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{$('mode').value=b.dataset.mode;show(true);reset();};
+</script>
+</body>
+</html>
