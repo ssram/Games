@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pech: Kite Duel</title>
+<meta name="claude:search" content="Pech is an Indian kite fighting game. Drag to fly your kite, cross the rival string and keep moving to cut it. The strings visibly fray and snap.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff8e7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131b33}}
+:root[data-theme="dark"]{--bg:#131b33}
+html,body{height:100%;margin:0}
+body{background:var(--bg)}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;font-family:system-ui,sans-serif}
+#home{position:fixed;inset:0;overflow:auto;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#home>div{max-width:420px;margin:auto}
+#home h1{margin:0;font-size:2.4rem;color:#e63973}
+#home li{margin:6px 0}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#levels button{aspect-ratio:1;font-size:20px;font-weight:800;border:0;border-radius:12px;background:#e63973;color:#fff}
+#levels button:disabled{background:#888;opacity:.45}
+#hb{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 14px;border:0;border-radius:10px;background:#fff;color:#14213d;font-weight:700}
+[hidden]{display:none!important}
+:root{--ink:#14213d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#fff3d6}}
+:root[data-theme="dark"]{--ink:#fff3d6}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Kite duel. Drag or use arrow keys to fly your kite across the rival string and keep moving."></canvas>
+<button id="nx" hidden style="position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:16px 32px;border:0;border-radius:14px;background:#e63973;color:#fff;font:800 20px system-ui,sans-serif;white-space:nowrap"></button>
+<button id="hb" hidden>Home</button>
+<div id="home"><div>
+<h1>Pech</h1><p>Cut the rival kite in 10 duels.</p>
+<h2>Hints</h2>
+<ul><li>Drag your finger or mouse, or use the arrow keys, to fly.</li><li>Cross the rival string. Sparks show the contact.</li><li>Keep moving while crossed. A still string wears out.</li><li>Losing? Fly away to break contact, then attack again.</li><li>Small quick circles at the crossing work well.</li></ul>
+<h2>Levels</h2><div id="levels"></div>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+let state='home',level=1,open=1;
+try{open=Math.min(10,Math.max(1,+localStorage.getItem('pech-open')||1))}catch(e){}
+let you,foe,me,rv,aim,mySpeed=0,t=0,last=0,endAt=0,cross=null,keys={};
+function reset(){you=foe=100;me={x:.25,y:.3};rv={x:.75,y:.3};aim={...me};mySpeed=0;cross=null}
+reset();
+function point(e){const r=c.getBoundingClientRect();aim={x:Math.min(.95,Math.max(.05,(e.clientX-r.left)/r.width)),y:Math.min(.65,Math.max(.14,(e.clientY-r.top)/r.height-.08))}}
+const home=document.getElementById('home'),hb=document.getElementById('hb'),box=document.getElementById('levels');
+function showHome(){state='home';keys={};home.hidden=false;hb.hidden=true;box.textContent='';
+for(let i=1;i<=10;i++){const b=document.createElement('button');b.textContent=i;b.disabled=i>open;b.setAttribute('aria-label','Level '+i+(i>open?' locked':''));b.onclick=()=>{level=i;reset();state='play';home.hidden=true;hb.hidden=false;c.focus()};box.append(b)}}
+hb.onclick=showHome;
+const nx=document.getElementById('nx');nx.onclick=()=>{endAt=-1e9;tap()};
+function tap(){if((state==='won'||state==='lost')&&performance.now()-endAt>900){if(state==='won'){if(level===10){showHome();return}level++}reset();state='play'}}
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);tap();point(e)});
+c.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')point(e)});
+addEventListener('keydown',e=>{if(state==='home')return;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();keys[e.key]=1;if(!e.repeat)tap()}});
+addEventListener('keyup',e=>delete keys[e.key]);
+addEventListener('blur',()=>keys={});
+function hit(a,b,p,q){const d=(b.x-a.x)*(q.y-p.y)-(b.y-a.y)*(q.x-p.x);if(!d)return null;
+const u=((p.x-a.x)*(q.y-p.y)-(p.y-a.y)*(q.x-p.x))/d,v=((p.x-a.x)*(b.y-a.y)-(p.y-a.y)*(b.x-a.x))/d;
+return u>0&&u<1&&v>0&&v<1?{x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y)}:null}
+function kite(p,s,a,col,col2){g.save();g.translate(p.x,p.y);g.rotate(a);
+const shape=(c1,pts)=>{g.fillStyle=c1;g.beginPath();pts.forEach(([x,y])=>g.lineTo(x*s,y*s));g.fill()};
+shape(col,[[0,-1],[.85,0],[0,1],[-.85,0]]);shape(col2,[[0,-1],[.85,0],[0,1]]);shape(col2,[[0,.8],[.35,1.4],[-.35,1.4]]);
+g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.moveTo(0,-s);g.lineTo(0,s);g.moveTo(-s*.85,0);g.quadraticCurveTo(0,-s,s*.85,0);g.stroke();g.restore()}
+function line(a,b,col,h){g.strokeStyle=col;g.lineWidth=1.5+h/50;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+function text(s,x,y,size,col){g.font='800 '+size+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(s,x,y);g.fillStyle=col||'#14213d';g.fillText(s,x,y)}
+function frame(now){
+requestAnimationFrame(frame);
+const over=state==='won'||state==='lost';nx.hidden=!over;
+if(over){const q=state==='lost'?'Retry level '+level:level===10?'Back to home':'Play level '+(level+1);if(nx.textContent!==q)nx.textContent=q}
+const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
+const w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1,m=Math.min(w,h),s=m*.08;
+if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+g.setTransform(r,0,0,r,0,0);
+const A={x:w*.2,y:h*.9},B={x:w*.8,y:h*.9};
+if(state==='play'){
+ aim.x=Math.min(.95,Math.max(.05,aim.x+((keys.ArrowRight||0)-(keys.ArrowLeft||0))*.6*dt));
+ aim.y=Math.min(.65,Math.max(.14,aim.y+((keys.ArrowDown||0)-(keys.ArrowUp||0))*.6*dt));
+ const ox=me.x,oy=me.y,k=Math.min(1,dt*5);me.x+=(aim.x-me.x)*k;me.y+=(aim.y-me.y)*k;
+ const v=Math.hypot((me.x-ox)*w,(me.y-oy)*h)/m/(dt||1);mySpeed+=(Math.min(v,1.2)-mySpeed)*Math.min(1,dt*4);
+ const p=t*(.8+level*.08);rv.x+=(.55+.3*Math.sin(p*.7)-rv.x)*dt*(.7+level*.2);rv.y+=(.33+.14*Math.sin(p*1.3)-rv.y)*dt*(.8+level*.12);
+}
+const P={x:me.x*w,y:me.y*h},Q={x:rv.x*w,y:rv.y*h};
+if(state==='play'){
+ cross=hit(A,P,B,Q);
+ if(cross){foe-=(3+mySpeed*24)*dt;you-=(4+level*1.1)*dt;
+  if(foe<=0){foe=0;state='won';endAt=now;open=Math.max(open,Math.min(10,level+1));try{localStorage.setItem('pech-open',open)}catch(e){}}else if(you<=0){you=0;state='lost';endAt=now}}
+}
+const gone=(now-endAt)/1000;
+g.fillStyle='#9bdcf7';g.fillRect(0,0,w,h);
+['#d1495b','#e0a526','#2a9d8f','#7b5ea7','#e76f51'].forEach((col,i)=>{g.fillStyle=col;const hh=h*(.1+(i%3)*.03);g.fillRect(i*w/5,h-hh,w/5+1,hh)});
+for(const[who,from,to,col,c1,c2,hp]of[['lost',A,P,'#14213d','#e63973','#f4b400',you],['won',B,Q,'#a4133c','#2b59c3','#43aa8b',foe]]){
+ const cut=state===who&&cross,pos=cut?{x:to.x+(who==='won'?1:-1)*gone*60,y:to.y+gone*h*.12}:to;
+ if(cut){line(from,cross,col,40);line({x:cross.x+gone*40,y:cross.y+gone*h*.2},pos,col,0)}else line(from,to,col,hp);
+ kite(pos,s,cut?gone*3:Math.sin(t*3)*.12,c1,c2)}
+text('You',P.x,Math.max(P.y-s-6,90),15);text('Rival',Q.x,Math.max(Q.y-s-6,90),15);
+[['Your string',you,14],['Rival string',foe,w/2+7]].forEach(([n,v,x])=>{const bw=w/2-21;
+g.fillStyle='#fff';g.fillRect(x,30,bw,16);g.fillStyle=v>50?'#15803d':v>25?'#c2700c':'#c1121f';g.fillRect(x,30,bw*v/100,16);text(n,x+bw/2,23,14)});
+if(state==='play'&&cross){for(let i=0;i<10;i++){const a=Math.random()*7,l=6+Math.random()*(8+mySpeed*18);g.strokeStyle=i%2?'#ff8c00':'#fff';g.lineWidth=2;g.beginPath();g.moveTo(cross.x,cross.y);g.lineTo(cross.x+Math.cos(a)*l,cross.y+Math.sin(a)*l);g.stroke()}
+ text(mySpeed>.25?'Cutting! Keep moving':'Move your kite to cut!',w/2,75,18,mySpeed>.25?'#15803d':'#c1121f')}
+else if(state==='play')text('Fly across the rival’s string',w/2,75,17);
+text('Level '+level+' of 10',w/2,h-18,16);
+if(state==='won'||state==='lost'){text(state==='won'?'Kai po che!':'Your string was cut',w/2,h*.5,28,state==='won'?'#15803d':'#c1121f');}
+}
+showHome();requestAnimationFrame(frame);
+</script></body></html>
