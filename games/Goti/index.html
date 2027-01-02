@@ -24,6 +24,7 @@ canvas{width:100%;aspect-ratio:1;border-radius:20px;touch-action:none;display:bl
 </head>
 <body>
 <main>
+<a href="../../#games" style="display:inline-block;flex:none;padding:6px 14px;border:2px solid currentColor;border-radius:999px;color:inherit;font-weight:600;font-size:14px;line-height:1.2;text-decoration:none">← Home</a>
 <h1>Goti</h1>
 <section id="home">
 <div class="row"><label>Players <select id="num"><option>2</option><option>3</option><option>4</option></select></label>
@@ -34,12 +35,12 @@ canvas{width:100%;aspect-ratio:1;border-radius:20px;touch-action:none;display:bl
 <p>Tap the outer line to move your striker. The level ends when any one colour is cleared, and the highest score wins. Higher levels have a bigger circle, more gotis and stones that block shots. Keyboard: arrows move, A and D aim, space flicks.</p>
 </section>
 <section id="game" hidden>
-<div class="row"><b id="title"></b><button id="menu">Home</button></div>
+<div class="row"><b id="title"></b><button id="menu">Menu</button></div>
 <div class="row" id="board"></div>
 <canvas id="c" width="600" height="600" aria-label="Marble playing ground"></canvas>
 <p id="msg" aria-live="polite"></p>
 </section>
-<dialog id="pop"><h2 id="who"></h2><p id="tally"></p><button id="next"></button> <button id="quit">Home</button></dialog>
+<dialog id="pop"><h2 id="who"></h2><p id="tally"></p><button id="next"></button> <button id="quit">Menu</button></dialog>
 </main>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);

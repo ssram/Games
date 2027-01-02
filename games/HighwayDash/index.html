@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Highway Dash</title>
-<meta name="claude:search" content="A top-down arcade car racing game for one player, two in split screen, or friends online. Dodge traffic, grab coins, fire nitro and chase a high score. Works with arrow keys or touch buttons.">
+<meta name="claude:search" content="A top-down arcade car racing game for one player, or two in split screen. Dodge traffic, grab coins, fire nitro and chase a high score. Works with arrow keys or touch buttons.">
 <style>
 :root{box-sizing:border-box;--bg:#dfeee3;--ink:#13261c;--hot:#e8336d;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101d18;--ink:#e8f5ec;color-scheme:dark}}
@@ -40,7 +40,7 @@ body{gap:4px;padding:4px}
 </head>
 <body>
 <a href="../../#games" style="align-self:flex-start;display:inline-block;flex:none;padding:6px 14px;border:2px solid currentColor;border-radius:999px;color:inherit;font-weight:600;font-size:14px;line-height:1.2;text-decoration:none">← Home</a>
-<div id="modes"><button id="m1" class="on">1 player</button><button id="m2">2 players</button><button id="m3">Online</button><button id="snd">Sound on</button><button id="ic">Use icons</button><select id="lv" aria-label="Start level"></select></div>
+<div id="modes"><button id="m1" class="on">1 player</button><button id="m2">2 players</button><button id="m3" hidden>Online</button><button id="snd">Sound on</button><button id="ic">Use icons</button><select id="lv" aria-label="Start level"></select></div>
 <div id="wrap"></div>
 <script>
 const CARS=[['Red racer','#e8336d'],['Teal sport','#12b8a6'],['Formula','#ff7a00'],['Pickup truck','#6b4eff']],picks=[0,1];
