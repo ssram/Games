@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goti</title>
+<meta name="claude:search" content="Goti is a browser version of the traditional Indian marbles game, also known as kanche. Flick your striker to knock glass marbles out of a chalk circle, for two to four players across ten levels. It is drawn as a red-earth courtyard.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1dfc9;--ink:#2b1a14;--card:#fff6e8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#22130e;--ink:#f6eee0;--card:#3a241b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#22130e;--ink:#f6eee0;--card:#3a241b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Baloo 2",system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:12px}
+h1{font-size:2.6rem;font-weight:800;margin:0;line-height:1.1}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:8px 0;flex-wrap:wrap}
+.p{background:var(--card);padding:4px 16px;border-radius:99px;border:3px solid transparent}
+.p.on{border-color:#1f8a6a}
+select,dialog{font:inherit;background:var(--card);color:var(--ink);border:3px solid #1f8a6a;border-radius:16px;text-align:center;max-width:90%}dialog::backdrop{background:#000a}[hidden]{display:none!important}figure{margin:12px 0;background:var(--card);border-radius:12px;padding:8px;text-align:center}figure svg{width:100%;max-width:260px}button{font:inherit;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:4px 12px;cursor:pointer}
+canvas{width:100%;aspect-ratio:1;border-radius:20px;touch-action:none;display:block}
+#msg{min-height:1.5em;font-weight:800;text-align:center;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Goti</h1>
+<section id="home">
+<div class="row"><label>Players <select id="num"><option>2</option><option>3</option><option>4</option></select></label>
+<label>Level <select id="lvl"></select></label></div>
+<div class="row" id="picks"></div>
+<div class="row"><button id="go">Start game</button></div>
+<h2>Rules</h2><figure><svg viewBox="0 0 200 100" role="img" aria-label="1. Drag back from your striker, then let go."><circle cx="70" cy="50" r="13" fill="#fff" stroke="currentColor"/><path d="M57 50H20" stroke="currentColor" stroke-width="3" stroke-dasharray="4 4"/><path d="M86 50H140m-8-6l8 6l-8 6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="160" cy="50" r="10" fill="#1f8a6a" stroke="currentColor"/><text x="35" y="35" fill="currentColor" font-size="15" text-anchor="middle">drag back</text></svg><figcaption>1. Drag back from your striker, then let go.</figcaption></figure><figure><svg viewBox="0 0 200 100" role="img" aria-label="2. Your colour leaves the circle: you score 1 and play again."><circle cx="120" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="115" cy="50" r="10" fill="#1f8a6a" stroke="currentColor"/><path d="M130 50H170m-8-6l8 6l-8 6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="182" cy="50" r="10" fill="#1f8a6a" stroke="currentColor"/><text x="40" y="55" fill="currentColor" font-size="15" text-anchor="middle">You +1</text></svg><figcaption>2. Your colour leaves the circle: you score 1 and play again.</figcaption></figure><figure><svg viewBox="0 0 200 100" role="img" aria-label="3. Another colour leaves: you lose 1, its owner gains 1."><circle cx="120" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="115" cy="50" r="10" fill="#2f6fb0" stroke="currentColor"/><path d="M130 50H170m-8-6l8 6l-8 6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="182" cy="50" r="10" fill="#2f6fb0" stroke="currentColor"/><text x="40" y="40" fill="currentColor" font-size="15" text-anchor="middle">You −1</text><text x="40" y="68" fill="currentColor" font-size="15" text-anchor="middle">Owner +1</text></svg><figcaption>3. Another colour leaves: you lose 1, its owner gains 1.</figcaption></figure>
+<p>Tap the outer line to move your striker. The level ends when any one colour is cleared, and the highest score wins. Higher levels have a bigger circle, more gotis and stones that block shots. Keyboard: arrows move, A and D aim, space flicks.</p>
+</section>
+<section id="game" hidden>
+<div class="row"><b id="title"></b><button id="menu">Home</button></div>
+<div class="row" id="board"></div>
+<canvas id="c" width="600" height="600" aria-label="Marble playing ground"></canvas>
+<p id="msg" aria-live="polite"></p>
+</section>
+<dialog id="pop"><h2 id="who"></h2><p id="tally"></p><button id="next"></button> <button id="quit">Home</button></dialog>
+</main>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+const C=300,S=260,cols=['#12c27a','#2d8cff','#ffd21f','#b455ff','#ff2d55'],names=['Green','Blue','Yellow','Purple','Red'],pick=[0,1,2,3],start=[1.571,-1.571,3.1416,0];
+let R=160,N=2,level=1,wins=[0,0,0,0],stones=[],balls=[],st={x:C,y:560,vx:0,vy:0,r:17},score=[0,0,0,0],turn=0,aim,moving,got,foul,over=true,ang,kang=0;
+const specks=Array.from({length:500},()=>[Math.random()*600,Math.random()*600,Math.random()*2+1]);
+function place(){const a=ang;st={x:C+S*Math.cos(a),y:C+S*Math.sin(a),vx:0,vy:0,r:17}}
+function reset(){
+  R=135+level*6;const per=level<10?3+Math.floor((level-1)/3):6,spots=[[0,0]];
+  for(let k=1;k<4;k++)for(let i=0;i<6*k;i++)spots.push([32*k,i*6.2832/(6*k)+k*.3]);
+  balls=spots.slice(0,per*N).map(([d,a],i)=>({x:C+d*Math.cos(a),y:C+d*Math.sin(a),vx:0,vy:0,r:14,o:i%N}));
+  stones=[...Array(Math.floor((level-1)/3))].map((_,i)=>{const a=.785+i*1.571;return{x:C+(R-25)*Math.cos(a),y:C+(R-25)*Math.sin(a),r:15}});
+  score=[0,0,0,0];turn=0;over=moving=false;aim=null;got=foul=0;ang=start[0];place();
+  $('title').textContent='Level '+level+' of 10';$('pop').close();hud();say('Player 1, your flick.');
+}
+const name=i=>'Player '+(i+1);
+const say=t=>$('msg').textContent=t;
+function hud(){$('board').innerHTML=score.slice(0,N).map((v,i)=>'<span class="p'+(turn==i?' on':'')+'"><b style="color:'+cols[pick[i]]+'">●</b> '+name(i)+': '+v+'</span>').join('')}
+function step(s,list){
+  const all=[s,...list];
+  for(const b of all){b.x+=b.vx;b.y+=b.vy;b.vx*=.982;b.vy*=.982;
+    if(Math.hypot(b.vx,b.vy)<.08)b.vx=b.vy=0;
+    if(b.x<b.r||b.x>600-b.r){b.vx*=-.6;b.x=Math.max(b.r,Math.min(600-b.r,b.x))}
+    if(b.y<b.r||b.y>600-b.r){b.vy*=-.6;b.y=Math.max(b.r,Math.min(600-b.r,b.y))}}
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+    const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),o=a.r+b.r-d;
+    if(o<=0||!d)continue;
+    const nx=dx/d,ny=dy/d,ma=a.r*a.r,mb=b.r*b.r,v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+    a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2;
+    if(v>0){const k=1.95*v/(ma+mb);a.vx-=k*mb*nx;a.vy-=k*mb*ny;b.vx+=k*ma*nx;b.vy+=k*ma*ny}
+  }
+  for(const o of stones)for(const b of all){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),p=o.r+b.r-d;
+    if(p<=0||!d)continue;const nx=dx/d,ny=dy/d,v=b.vx*nx+b.vy*ny;b.x+=nx*p;b.y+=ny*p;if(v<0){b.vx-=1.7*v*nx;b.vy-=1.7*v*ny}}
+  const out=[];for(let i=list.length;i--;)if(Math.hypot(list[i].x-C,list[i].y-C)>R)out.push(...list.splice(i,1));
+  return out;
+}
+function flick(dx,dy){st.vx=dx;st.vy=dy;moving=true;got=foul=0;aim=null}
+function end(){
+  moving=false;
+  const ids=[...Array(N).keys()];
+  if(ids.some(o=>!balls.some(b=>b.o==o)))return finish(ids);
+  let t=foul?name(turn)+' knocked out '+foul+' of another colour. ':'';
+  if(got&&!foul)t='Good shot. ';else turn=(turn+1)%N;
+  say(t+name(turn)+', your flick.');ang=start[turn];place();hud();
+}
+function finish(ids){
+  over=true;hud();const top=Math.max(...ids.map(i=>score[i])),w=ids.filter(i=>score[i]==top);
+  if(w.length==1)wins[w[0]]++;
+  $('who').textContent=w.length>1?'Draw: '+w.map(name).join(' and '):'🏆 '+name(w[0])+' wins level '+level+'!';
+  $('tally').textContent='Levels won: '+ids.map(i=>name(i)+' '+wins[i]).join(', ');
+  if(level==10){const m=Math.max(...wins);$('tally').textContent+='. Champion: '+ids.filter(i=>wins[i]==m).map(name).join(' and ')}
+  $('next').textContent=level<10?'Next level':'Play again';$('pop').showModal();
+}
+const human=()=>!moving&&!over;
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*600/r.height}};
+cv.onpointerdown=e=>{if(!human())return;const p=pt(e);
+  if(Math.hypot(p.x-st.x,p.y-st.y)<50){aim=p;cv.setPointerCapture(e.pointerId)}
+  else if(Math.hypot(p.x-C,p.y-C)>R+25){ang=Math.atan2(p.y-C,p.x-C);place()}};
+cv.onpointermove=e=>{if(aim)aim=pt(e)};
+const pull=()=>{const dx=st.x-aim.x,dy=st.y-aim.y,d=Math.hypot(dx,dy),p=Math.min(d,130)/7;return{d,p,x:dx/(d||1),y:dy/(d||1)}};
+cv.onpointerup=()=>{if(!aim)return;const q=pull();if(q.d>15)flick(q.x*q.p,q.y*q.p);else aim=null};
+cv.onpointercancel=()=>aim=null;
+onkeydown=e=>{if(!human()||/BUTTON|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+  if(k=='arrowleft'||k=='arrowright'){e.preventDefault();ang+=k=='arrowleft'?.1:-.1;place();kang=0}
+  if(k=='a'||k=='d'){kang+=k=='a'?-.04:.04}
+  if(k=='a'||k=='d'||k==' '){const t=ang+Math.PI+kang;
+    if(k==' '){e.preventDefault();aim=null;flick(14*Math.cos(t),14*Math.sin(t));kang=0}
+    else aim={x:st.x-90*Math.cos(t),y:st.y-90*Math.sin(t)}}};
+function marble(b,c){
+  g.fillStyle='#0004';g.beginPath();g.arc(b.x+4,b.y+5,b.r,0,7);g.fill();
+  const q=g.createRadialGradient(b.x-5,b.y-6,1,b.x,b.y,b.r);q.addColorStop(0,'#fff');q.addColorStop(.3,c);q.addColorStop(.85,c);q.addColorStop(1,'#222');
+  g.fillStyle=q;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();
+}
+function ring(r,d){g.strokeStyle='#f6eee0';g.lineWidth=4;g.setLineDash(d);g.beginPath();g.arc(C,C,r,0,7);g.stroke();g.setLineDash([])}
+function draw(){
+  g.fillStyle='#a9543a';g.fillRect(0,0,600,600);
+  g.fillStyle='#7d382655';for(const[x,y,w]of specks)g.fillRect(x,y,w,w);
+  ring(R,[]);ring(S,[3,12]);
+  stones.forEach(o=>marble(o,'#6b625c'));g.font='bold 15px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  balls.forEach(b=>{marble(b,cols[pick[b.o]]);g.fillStyle='#111';g.fillText(b.o+1,b.x,b.y+1)});
+  marble(st,cols[pick[turn]]);g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(st.x,st.y,st.r,0,7);g.stroke();g.fillStyle='#111';g.fillText('P'+(turn+1),st.x,st.y+1);
+  if(aim){const q=pull();g.strokeStyle='#fff';g.lineWidth=2+q.p/4;g.beginPath();g.moveTo(st.x,st.y);g.lineTo(st.x+q.x*q.p*9,st.y+q.y*q.p*9);g.stroke()}
+}
+let last=0,acc=0;
+function loop(t){
+  acc+=Math.min(t-last,100);last=t;
+  for(;acc>16.6;acc-=16.6)if(moving){const out=step(st,balls);for(const m of out){if(m.o==turn){got++;score[turn]++}else{foul++;score[turn]--;score[1-turn]++}}if(out.length)hud();
+    if(![st,...balls].some(b=>b.vx||b.vy))end()}
+  draw();requestAnimationFrame(loop);
+}
+for(let i=1;i<=10;i++)$('lvl').add(new Option(i,i));
+function menu(){
+  $('picks').innerHTML='';
+  for(let i=0;i<N;i++){const l=document.createElement('label'),s=document.createElement('select');
+    names.forEach((n,k)=>s.add(new Option(n,k)));s.value=pick[i];
+    s.onchange=()=>{const k=+s.value,j=pick.indexOf(k);if(j>=0)pick[j]=pick[i];pick[i]=k;
+      if(new Set(pick).size<4)pick[j]=names.findIndex((_,c)=>!pick.includes(c));menu()};
+    l.append(name(i)+' ',s);$('picks').append(l)}
+}
+const show=g=>{$('home').hidden=g;$('game').hidden=!g;scrollTo(0,0)};
+$('num').onchange=e=>{N=+e.target.value;menu()};
+$('go').onclick=()=>{level=+$('lvl').value;wins=[0,0,0,0];show(true);reset();document.activeElement.blur()};
+$('menu').onclick=$('quit').onclick=()=>{$('pop').close();over=true;moving=false;show(false)};
+$('next').onclick=()=>{if(level<10)level++;else{level=1;wins=[0,0,0,0]}reset()};
+$('pop').oncancel=e=>e.preventDefault();
+menu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
