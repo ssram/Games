@@ -1,6 +1,4 @@
 
-const GITHUB_USERNAME = "ssram";
-const REPOSITORY = "Games";
 const GAME_FOLDER = "games";
 
 async function loadGames() {
@@ -10,47 +8,28 @@ async function loadGames() {
     if (!container) return;
 
     try {
-        const apiURL =
-            `https://api.github.com/repos/${GITHUB_USERNAME}/${REPOSITORY}/contents/${GAME_FOLDER}`;
-
-        const response = await fetch(apiURL);
+        // games.json is filled in by GitHub Pages at each deploy, so there is no API limit
+        const response = await fetch("games.json", { cache: "no-cache" });
 
         if (!response.ok) {
-            throw new Error("Unable to fetch games from GitHub");
+            throw new Error("Unable to load games.json");
         }
 
-        const files = await response.json();
+        const paths = await response.json();
 
-        // Find all game folders
-        const folders = files.filter(item =>
-            item.type === "dir"
-        );
+        // A game is any games/<Name>/ folder that has an index.html
+        const games = paths
+            .map(path => path.match(/^\/games\/([^/]+)\/index\.html$/i)?.[1])
+            .filter(Boolean)
+            .sort()
+            .map(name => {
+                const thumb = paths
+                    .find(path => path.startsWith(`/games/${name}/`) &&
+                        /^thumbnail\.(png|jpe?g|webp|gif)$/i.test(path.slice(name.length + 8)))
+                    ?.slice(name.length + 8);
 
-        // Check each folder for an index.html
-        const results = await Promise.all(
-            folders.map(async folder => {
-                const url = `${apiURL}/${encodeURIComponent(folder.name)}`;
-                const result = await fetch(url);
-
-                if (!result.ok) return null;
-
-                const contents = await result.json();
-
-                const hasIndex = contents.some(file =>
-                    file.type === "file" &&
-                    file.name.toLowerCase() === "index.html"
-                );
-
-                const thumb = contents.find(file =>
-                    file.type === "file" &&
-                    /^thumbnail\.(png|jpe?g|webp|gif)$/i.test(file.name)
-                );
-
-                return hasIndex ? { name: folder.name, thumb: thumb?.name } : null;
-            })
-        );
-
-        const games = results.filter(Boolean);
+                return { name, thumb };
+            });
 
         container.innerHTML = "";
 

@@ -32,14 +32,13 @@ SSRAM.DEV is a static HTML/CSS/JavaScript site hosting small browser games. No b
 | `WildTruf` | Wild Turf |
 
 ## How the game list works
-`script.js` asks the GitHub Contents API for `games/`, keeps each folder that has an `index.html`, and creates a card for it. The card title is the folder name with `-` and `_` replaced by spaces. The whole card opens the game inside `play.html?game=<Name>`, which shows the shared Home label. Do not add a Home link to individual games.
+`games.json` is filled in by GitHub Pages (Jekyll) at each deploy with the site's file paths. `script.js` reads it and creates a card for each `games/<Name>/` folder that has an `index.html`. Do not add a `.nojekyll` file. The card title is the folder name with `-` and `_` replaced by spaces. The whole card opens the game inside `play.html?game=<Name>`, which shows the shared Home label. Do not add a Home link to individual games.
 
 ## Adding a game
 1. Create `games/<Name>/index.html`, plus an optional `thumbnail.png`.
 2. Commit and push. No change to `index.html` or `script.js` is needed.
 
 ## Things to know
-- The list comes from GitHub, so a new local folder appears only after it is pushed.
-- Anonymous GitHub API calls are limited to 60 an hour per visitor network. One home page load uses one call plus one per game folder.
+- A new local folder appears only after it is pushed and deployed. A plain local server does not fill in `games.json`.
 - Highway Dash online mode is hidden for now. It relies on `window.claude`, which GitHub Pages does not provide. The code is kept; the button is `#m3`.
 - `README.md` still describes adding cards by hand; the steps above are the current ones.
