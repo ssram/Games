@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lagori (seven stones)</title>
+<meta name="claude:search" content="Lagori, also called seven stones or pittu, is a playable street game. Knock down a stack of stones with a ball, then rebuild it in size order while dodging throws. Top-down view on a red earth playground, with keyboard or touch controls.">
+<style>
+:root{--bg:#f3e3d3;--ink:#3a1f16;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#231410;--ink:#f3e3d3}}
+:root[data-theme=dark]{--bg:#231410;--ink:#f3e3d3}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;text-align:center}
+main{max-width:480px;margin:auto;padding:12px}
+h1{font:700 40px Georgia,serif;margin:0}
+.tag{margin:0 0 14px;font:italic 18px Georgia,serif}
+ol{text-align:left;line-height:1.6;padding-left:22px}
+h2{font:700 20px Georgia,serif;margin:16px 0 0}
+#levels{display:grid;grid-template-columns:repeat(5,1fr)}
+button{font:700 17px system-ui,sans-serif;padding:11px 14px;margin:6px;border:2px solid var(--ink);border-radius:8px;background:#ffd23f;color:#3a1f16;cursor:pointer}
+[hidden]{display:none}
+p{margin:8px 0}
+canvas{width:100%;max-height:75vh;aspect-ratio:2/3;object-fit:contain;touch-action:none;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>Lagori</h1>
+<p class="tag">Seven stones</p>
+<section id="home">
+<h2>Rules</h2>
+<ol>
+<li>Throw the ball to knock down the stack. You get 3 throws; if all miss, you retry the level.</li>
+<li>Rebuild the 7 stones on the centre circle, one at a time, biggest first. The yellow ring marks the next one.</li>
+<li>Dodge the ball thrown by the fielders. A hit costs a life and drops the stone you are carrying.</li>
+<li>You have 3 lives on each level.</li>
+<li>Stack all 7 to clear the level. There are 10 levels, with faster throws and up to 4 fielders.</li>
+</ol>
+<p>Throw: tap or press Space when the arrow points at the stones. Move: drag, or use arrow keys / WASD.</p>
+<h2>Choose a level</h2>
+<div id="levels"></div>
+</section>
+<div id="game" hidden>
+<p id="hud" aria-live="polite"></p>
+<canvas id="c" width="400" height="600" tabindex="0" aria-label="Lagori playground"></canvas>
+<button id="back">Home</button>
+</div>
+</main>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),hud=document.getElementById('hud');
+const HOME={x:200,y:230},keys={};
+let state,round,lives,throws,me,stones,built,held,ball,wait,thrower,t=0,drag=null,safe=0,msg='';
+const foes=[{x:30,y:90},{x:370,y:200},{x:40,y:460},{x:360,y:520}];
+
+function newGame(level){round=level;lives=3;aimRound()}
+const fielders=()=>round<3?2:round<6?3:4;
+function aimRound(){
+  state='aim';throws=3;built=0;held=null;ball=null;me={x:200,y:540};
+  stones=[0,1,2,3,4,5,6].map(i=>({i,x:HOME.x,y:HOME.y-i*9,vx:0,vy:0}));
+  msg='Knock down the stack';
+}
+const aim=()=>-Math.PI/2+Math.sin(t*(1.4+round*.2))*.45;
+function action(){
+  if(state==='aim'&&!ball){const a=aim();ball={x:me.x,y:me.y,vx:Math.cos(a)*520,vy:Math.sin(a)*520};throws--}
+  else if(state==='over')newGame(round);
+  else if(state==='won')newGame(round%10+1);
+}
+function scatter(){
+  state='build';ball=null;safe=1.5;wait=1.8;thrower=0;msg='Rebuild! Biggest stone first';
+  stones.forEach((s,i)=>{const a=i*.9+Math.random()*.5,v=220+Math.random()*200;s.vx=Math.cos(a)*v;s.vy=Math.sin(a)*v});
+}
+const near=(a,b,d)=>Math.hypot(a.x-b.x,a.y-b.y)<d;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function update(dt){
+  t+=dt;
+  if(state==='aim'&&ball){
+    ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+    if(near(ball,{x:200,y:205},34))scatter();
+    else if(ball.y<0||ball.x<0||ball.x>400){ball=null;if(!throws){state='over';msg='Out of throws'}}
+  }
+  if(state!=='build')return;
+  safe-=dt;
+  for(const s of stones){
+    s.x=clamp(s.x+s.vx*dt,25,375);s.y=clamp(s.y+s.vy*dt,25,575);
+    s.vx*=.05**dt;s.vy*=.05**dt;
+  }
+  let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),
+      dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(drag){dx=drag.x-me.x;dy=drag.y-me.y}
+  const d=Math.hypot(dx,dy),sp=(held?145:175)*dt;
+  if(d>2){me.x=clamp(me.x+dx/d*Math.min(sp,drag?d:sp),14,386);me.y=clamp(me.y+dy/d*Math.min(sp,drag?d:sp),14,586)}
+  const next=stones[built];
+  if(!held&&near(me,next,24))held=next;
+  if(held){
+    held.x=me.x;held.y=me.y-18;held.vx=held.vy=0;
+    if(near(me,HOME,30)){
+      held.x=HOME.x;held.y=HOME.y-built*9;held=null;built++;
+      if(built===7){state='won';ball=null;msg='Lagori! Stack rebuilt'}
+    }
+  }
+  if(state!=='build')return;
+  if(ball){
+    ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+    if(safe<=0&&near(ball,me,18)){
+      lives--;safe=1.5;ball=null;wait=1.2;
+      if(held){held.y=me.y;held=null}
+      if(!lives){state='over';msg='You are out'}else msg='Hit! Keep building';
+    }else if(ball.x<-20||ball.x>420||ball.y<-20||ball.y>620){ball=null;wait=Math.max(.3,1.1-round*.08)}
+  }else{
+    wait-=dt;
+    if(wait<=0){
+      const f=foes[thrower],v=200+round*20,a=Math.atan2(me.y-f.y,me.x-f.x)+(Math.random()-.5)*(.3-round*.022);
+      ball={x:f.x,y:f.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v};
+      thrower=(thrower+1+Math.floor(Math.random()*(fielders()-1)))%fielders();
+    }
+  }
+}
+
+function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function stone(s){
+  const w=52-s.i*5;
+  g.fillStyle=['#8d8178','#b59a7a','#6f7478'][s.i%3];g.strokeStyle='#3a1f16';g.lineWidth=2;
+  g.beginPath();g.roundRect(s.x-w/2,s.y-6,w,11,5);g.fill();g.stroke();
+}
+function draw(){
+  g.fillStyle='#a9472b';g.fillRect(0,0,400,600);
+  g.strokeStyle='#f8ecdd';g.lineWidth=3;g.setLineDash([12,7]);
+  g.strokeRect(10,10,380,580);
+  g.beginPath();g.arc(HOME.x,HOME.y,40,0,7);g.stroke();
+  g.beginPath();g.moveTo(10,510);g.lineTo(390,510);g.stroke();g.setLineDash([]);
+  const loose=stones.slice(built).filter(s=>s!==held);
+  stones.slice(0,built).forEach(stone);
+  if(state==='aim')loose.forEach(stone);
+  else loose.slice().reverse().forEach(stone);
+  if(state==='build'){
+    const n=stones[built];
+    if(!held){g.strokeStyle='#ffd23f';g.beginPath();g.arc(n.x,n.y,30,0,7);g.stroke()}
+    foes.slice(0,fielders()).forEach((f,i)=>{
+      dot(f.x,f.y,13,'#1f5c8b');
+      if(i===thrower&&!ball){dot(f.x,f.y-16,7,'#c8f03c');if(wait<.5){g.strokeStyle='#c8f03c';g.beginPath();g.arc(f.x,f.y,20,0,7);g.stroke()}}
+    });
+  }
+  if(state==='aim'&&!ball){
+    const a=aim();g.strokeStyle='#ffd23f';g.lineWidth=5;g.beginPath();
+    g.moveTo(me.x,me.y);g.lineTo(me.x+Math.cos(a)*80,me.y+Math.sin(a)*80);g.stroke();
+  }
+  if(safe<=0||Math.floor(t*10)%2)dot(me.x,me.y,13,'#ffd23f');
+  if(held)stone(held);
+  if(ball)dot(ball.x,ball.y,8,'#c8f03c');
+  if(state==='won'||state==='over'){
+    g.fillStyle='#3a1f16e6';g.fillRect(40,300,320,100);
+    g.fillStyle='#fff';g.textAlign='center';g.font='700 24px Georgia';g.fillText(msg,200,342);
+    g.font='16px system-ui';g.fillText(state!=='won'?'Tap to retry this level':round<10?'Tap for the next level':'All 10 cleared! Tap to restart',200,375);
+  }
+  const text=`${msg}. Level ${round} of 10, lives ${lives}, `+(state==='aim'?`throws ${throws}`:`stones ${built}/7`);
+  if(hud.textContent!==text)hud.textContent=text;
+}
+
+const point=e=>{
+  const r=c.getBoundingClientRect(),k=Math.min(r.width/400,r.height/600);
+  return{x:(e.clientX-r.left-(r.width-400*k)/2)/k,y:(e.clientY-r.top-(r.height-600*k)/2)/k};
+};
+c.onpointerdown=e=>{c.focus();c.setPointerCapture(e.pointerId);if(state==='build')drag=point(e);else action()};
+c.onpointermove=e=>{if(drag)drag=point(e)};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+onkeydown=e=>{
+  if(game.hidden||e.target.tagName==='BUTTON')return;
+  const k=e.key.length>1?e.key:e.key.toLowerCase();
+  if(k===' '||k.startsWith('Arrow'))e.preventDefault();
+  keys[k]=true;if(k===' '&&!e.repeat)action();
+};
+onkeyup=e=>keys[e.key.length>1?e.key:e.key.toLowerCase()]=false;
+onblur=()=>{for(const k in keys)keys[k]=false};
+
+const home=document.getElementById('home'),game=document.getElementById('game');
+function show(level){
+  const playing=level>0;
+  home.hidden=playing;game.hidden=!playing;drag=null;
+  for(const k in keys)keys[k]=false;
+  if(playing){newGame(level);c.focus()}
+}
+for(let n=1;n<=10;n++){
+  const b=document.createElement('button');
+  b.textContent=n;b.setAttribute('aria-label','Play level '+n);b.onclick=()=>show(n);
+  document.getElementById('levels').append(b);
+}
+document.getElementById('back').onclick=()=>show(0);
+let last=performance.now();
+newGame(1);
+requestAnimationFrame(function loop(now){
+  if(!game.hidden){update(Math.min((now-last)/1000,.05));draw()}last=now;requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
